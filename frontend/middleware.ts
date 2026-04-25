@@ -4,6 +4,16 @@ import { createServerClient } from '@supabase/ssr'
 export async function middleware(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request })
 
+  // Check if Supabase credentials are configured
+  const hasSupabaseConfig =
+    process.env.NEXT_PUBLIC_SUPABASE_URL &&
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+
+  // If Supabase not configured, allow all traffic (demo mode)
+  if (!hasSupabaseConfig) {
+    return supabaseResponse
+  }
+
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
@@ -32,31 +42,13 @@ export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
 
   // Redirect unauthenticated users away from app routes
-  if (!user && pathname.startsWith('/dashboard') ||
-      !user && pathname.startsWith('/signals') ||
-      !user && pathname.startsWith('/contracts') ||
-      !user && pathname.startsWith('/monitoring') ||
-      !user && pathname.startsWith('/memory') ||
-      !user && pathname.startsWith('/admin')) {
+  if (!user && (pathname.startsWith('/invest') || pathname.startsWith('/connect'))) {
     return NextResponse.redirect(new URL('/login', request.url))
   }
 
   // Redirect authenticated users away from auth pages
   if (user && (pathname === '/login' || pathname === '/signup')) {
-    return NextResponse.redirect(new URL('/dashboard', request.url))
-  }
-
-  // Admin route protection
-  if (pathname.startsWith('/admin') && user) {
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('role')
-      .eq('id', user.id)
-      .single()
-
-    if (profile?.role !== 'admin') {
-      return NextResponse.redirect(new URL('/dashboard', request.url))
-    }
+    return NextResponse.redirect(new URL('/invest', request.url))
   }
 
   return supabaseResponse

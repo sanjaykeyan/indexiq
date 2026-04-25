@@ -9,12 +9,18 @@ interface LayoutProps {
 }
 
 export default async function AppLayout({ children }: LayoutProps) {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  // Try to get user, but don't fail if Supabase not configured (demo mode)
+  let user = null
+  try {
+    const supabase = await createClient()
+    const result = await supabase.auth.getUser()
+    user = result.data?.user || null
+  } catch (error) {
+    // Supabase not configured, continue in demo mode
+  }
 
-  if (!user) {
+  // Only redirect if Supabase is configured and no user
+  if (!user && process.env.NEXT_PUBLIC_SUPABASE_URL) {
     redirect('/login')
   }
 
