@@ -2,10 +2,13 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import { PortfolioTreemap } from '@/components/PortfolioTreemap'
 
 interface PortfolioData {
   original_weights: Record<string, number>
   optimized_weights: Record<string, number>
+  removed_tickers?: string[]
+  tilted_tickers?: string[]
   stats?: any
   backtest?: any
 }
@@ -82,6 +85,19 @@ export default function PreviewPage() {
           </div>
         </div>
       )}
+
+      {data && (
+        <PortfolioTreemap
+          original={data.original_weights}
+          optimized={data.optimized_weights}
+          tilted={data.tilted_tickers || []}
+          excluded={data.removed_tickers || []}
+          width={600}
+          height={350}
+        />
+      )}
+
+      <div className="mb-6" />
 
       <div className="grid grid-cols-2 gap-4 mb-6">
         <div className="bg-gray-50 p-4 rounded-lg">
